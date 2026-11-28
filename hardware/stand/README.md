@@ -32,6 +32,7 @@ It takes a few seconds and prints these checks. Every line must say `OK`, and th
 - **Parts:** each part is valid and is one closed solid.
 - **Interference:** every pair of parts, board models, Dupont plugs, the USB-C cable plug and an SD card is checked for overlap.
 - **Gaps:** room for the wire bends, how firmly the ESP32 is held, and the gap between the glass and the front.
+- **Screwdriver access:** a free 7 mm column behind each display screw, so the screws can be put in and tightened after the display is in the front part.
 - **Stability:** the centre of mass must sit well inside the foot.
 - **Overhangs:** each part is checked in its print orientation for anything steeper than 45°, plus bridge lengths.
 
@@ -47,10 +48,10 @@ PREVIEW=1 /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd stand.py
 
 | Part | Orientation | Notes |
 |---|---|---|
-| Front part | **front face down** (that's how the STL is oriented) | About 50 mm tall. The only bridge is the 27 mm roof of the SD-card slot. The four screw pillars in the corners end in 45° tapers. The USB-C opening is a notch at the open edge of the wall, so it has no roof. A textured PEI plate gives the front a nice finish. |
+| Front part | **front face down** (that's how the STL is oriented) | About 50 mm tall. The only bridge is the 27 mm roof of the SD-card slot. The four screw pillars on the side walls end in 45° tapers. The USB-C opening is a notch at the open edge of the wall, so it has no roof. A textured PEI plate gives the front a nice finish. |
 | Back cover | **outside down** (as in the STL) | Flat plate. The rim, pads and fences grow straight up, and the screw holes are 90° countersinks. |
 
-Use 0.2 mm layers, 3 walls (4 makes the corner pillars even stronger) and 15–20 % infill. The foot is a solid wedge in the model, so the slicer fills it with infill. A bit more infill (25 %) makes the stand heavier and steadier.
+Use 0.2 mm layers, 3 walls (4 makes the screw pillars even stronger) and 15–20 % infill. The foot is a solid wedge in the model, so the slicer fills it with infill. A bit more infill (25 %) makes the stand heavier and steadier.
 
 ## Parts needed
 
@@ -65,7 +66,7 @@ Self-tapping or ordinary machine screws both work in PLA or PETG. Don't overtigh
 
 ## Assembly
 
-1. **Display:** lay the front part face down. Put the display in glass first, with the **14-pin header (J2) at the foot end** and the SD-card socket towards the slot in the left wall. Peel off the screen protector film first. Screw the display to the four standoffs with the M3×6 screws.
+1. **Display:** lay the front part face down. Put the display in glass first, with the **14-pin header (J2) at the foot end** and the SD-card socket towards the slot in the left wall. Peel off the screen protector film first. Screw the display to the four standoffs with the M3×6 screws. They are in the corners, and nothing in the box is in the way of the screwdriver.
 2. **Display wires:** plug the Dupont wires onto the display's header pins, which point towards you. Which pin goes where is in [the wiring guide](../../docs/wiring.md).
 3. **ESP32:** lay the board **components down** in the back cover's cradle. Its WROOM module rests on the large pad and its USB-C ports on the two small pads. Put the **USB-C end at the gap in the cover's rim**. The two fences keep it in place sideways.
 4. **ESP32 wires:** plug the other wire ends onto the ESP32's pins, which now point up. Bend the wires over sideways. There is 5 mm between the plug ends and the back of the display.
@@ -111,7 +112,8 @@ These values are not on any drawing. Measure them and change the parameter at th
 | `foot_extra` | 8 mm | How far the foot reaches behind the back cover. Longer is steadier. The check wants the centre of mass at least 8 mm inside the foot; it is 16 mm now. |
 | `esp_y` | 30 mm | Height of the ESP32 inside the box, measured from the bottom edge of the display PCB |
 | `usb_side` | +1 | +1 puts the USB-C opening on the right side (seen from the front), −1 on the left. If you change it, also check the SD slot: it is always in the left wall. |
-| `boss_d` | 7.0 mm | Thickness of the corner screw pillars. Each pillar fills its corner and is joined to both walls along its whole length. |
+| `boss_d` | 7.0 mm | Thickness of the back cover's screw pillars. Each pillar is joined to a side wall along its whole length. |
+| `boss_y` | 11.5 mm | Pillar distance from the top and bottom walls. This keeps the pillars beside the display screws, not over them, so a screwdriver can reach those screws. |
 | `fit` | 0.3 mm | Clearance around boards |
 | `wall`, `face`, `floor` | 2.0, 2.0, 2.5 mm | Wall, front face and back plate thicknesses |
 | `glass_gap` | 0.3 mm | Gap between the glass and the inside of the front face |

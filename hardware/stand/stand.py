@@ -101,8 +101,11 @@ P = dict(
 
     # --- back cover ---
     rim_t=1.2, rim_h=2.0, rim_gap=0.2,
-    boss_d=7.0, boss_inset=2.8, boss_top=-13.0,     # boss stops behind the display screw heads
-    # the bosses are solid corner pillars joined to both walls, with a 45 deg taper at the end
+    boss_d=7.0, boss_inset=2.8, boss_top=-14.5,     # pillar stops behind the display's back parts
+    boss_y=11.5,        # pillar centres this far from the top / bottom inside walls: clear of the
+                        # display screws, which must stay reachable with a screwdriver from behind
+    # the bosses are solid pillars joined to the side walls, with a 45 deg taper at the end
+    access_d=7.0,       # free column above each display screw (head 5.5 + screwdriver room)
     screw_pilot_d=2.6, screw_clear_d=3.4, screw_head_d=6.4, screw_len=None,
     vents=5, vent_w=2.4, vent_l=30.0, vent_y=(64.0, 90.0),
 )
@@ -227,7 +230,7 @@ for sx in (-1, 1):
         lcd_holes.append((sx * abs(hx), hy))
 
 bx = in_w / 2 - boss_inset
-bosses = [(sx * bx, yy) for sx in (-1, 1) for yy in (in_y0 + boss_inset, in_y1 - boss_inset)]
+bosses = [(sx * bx, yy) for sx in (-1, 1) for yy in (in_y0 + boss_y, in_y1 - boss_y)]
 
 usb_open_w = (esp_usb_v[1] - esp_usb_v[0]) + usb_overmold[0] + 2 * usb_open[1]
 usb_zc = z_ec - esp_usb[2] / 2
@@ -246,37 +249,29 @@ def foot():
 
 
 def pillar_rect(x, y, grow=0.0):
-    """Corner square of a boss pillar: from the boss's inner side out into the corner walls."""
-    sx, sy = (1 if x > 0 else -1), (1 if y > lcd_h / 2 else -1)
-    cx, cy = sx * (in_w / 2 + 1.0), (in_y1 + 1.0 if sy > 0 else in_y0 - 1.0)
+    """Footprint of a boss pillar: from its inner side out into the side wall."""
+    sx = 1 if x > 0 else -1
     r = boss_d / 2 + grow
-    return sx, sy, cx, cy, r
+    xa, xb = sorted((x - sx * r, sx * (in_w / 2 + 1.0)))
+    return sx, xa, xb, y - r, y + r
 
 
-def corner_pillar(x, y):
-    """Boss column filling the corner, rounded on its inner corner, with a 45 deg taper
-    towards the front face so it prints without supports (front face down)."""
-    sx, sy, cx, cy, r = pillar_rect(x, y)
-    xa, xb = sorted((x - sx * r, cx))
-    ya, yb = sorted((y - sy * r, cy))
-    xa2, xb2 = sorted((x, cx))
-    ya2, yb2 = sorted((y, cy))
-    col = fuse([box(xa2, ya, z_ci, xb2, yb, boss_top), box(xa, ya2, z_ci, xb, yb2, boss_top),
-                cyl(boss_d, x, y, z_ci, boss_top)])
-    # taper: the full square shrinks to the wall corner at 45 deg
-    h = max(xb - xa, yb - ya) + 0.2
-    ex, ey = cx - sx * 0.05, cy - sy * 0.05
-    sq0 = Part.makePolygon([V(xa, ya, boss_top - 0.01), V(xb, ya, boss_top - 0.01),
-                            V(xb, yb, boss_top - 0.01), V(xa, yb, boss_top - 0.01),
-                            V(xa, ya, boss_top - 0.01)])
-    t = 0.05
-    tx0, tx1 = sorted((ex, ex + sx * t))
-    ty0, ty1 = sorted((ey, ey + sy * t))
+def wall_pillar(x, y):
+    """Boss column joined to the side wall along its whole length, rounded on the inside,
+    with a 45 deg taper towards the front face so it prints without supports."""
+    sx, xa, xb, ya, yb = pillar_rect(x, y)
+    xw = sx * (in_w / 2 + 1.0)
+    xa2, xb2 = sorted((x, xw))
+    col = fuse([box(xa2, ya, z_ci, xb2, yb, boss_top), cyl(boss_d, x, y, z_ci, boss_top)])
+    h = (xb - xa) + 0.2
+    za = boss_top - 0.01
+    sq0 = Part.makePolygon([V(xa, ya, za), V(xb, ya, za), V(xb, yb, za), V(xa, yb, za),
+                            V(xa, ya, za)])
+    ta, tb = sorted((xw, xw - sx * 0.05))
     zt = boss_top + h
-    sq1 = Part.makePolygon([V(tx0, ty0, zt), V(tx1, ty0, zt), V(tx1, ty1, zt), V(tx0, ty1, zt),
-                            V(tx0, ty0, zt)])
-    taper = Part.makeLoft([sq0, sq1], True)
-    return fuse([col, taper])
+    sq1 = Part.makePolygon([V(ta, ya, zt), V(tb, ya, zt), V(tb, yb, zt), V(ta, yb, zt),
+                            V(ta, ya, zt)])
+    return fuse([col, Part.makeLoft([sq0, sq1], True)])
 
 
 def front_part():
@@ -289,10 +284,10 @@ def front_part():
     # display standoffs
     for (x, y) in lcd_holes:
         adds.append(cyl(standoff_d, x, y, z_pf, face_in + 0.01))
-    # back-cover screw bosses: solid corner pillars joined to both walls
+    # back-cover screw bosses: solid pillars joined to the side walls
     clip = top_rounded_box(-out_w / 2, out_w / 2, y0, y1, z_ci - 1, 1, top_r)
     for (x, y) in bosses:
-        adds.append(corner_pillar(x, y).common(clip))
+        adds.append(wall_pillar(x, y).common(clip))
     # ESP32 hold-down ribs at both board ends (on the pin side, between the pin rows)
     xr = lcd_w / 2 + fit + 0.35
     for sx in (-1, 1):
@@ -341,9 +336,7 @@ def back_cover():
                         max(top_r - wall - g - rim_t, 0.5)))
     rim_cuts = []
     for (x, y) in bosses:      # clear the corner pillars
-        sx, sy, cx, cy, r = pillar_rect(x, y, rim_gap)
-        xa, xb = sorted((x - sx * r, cx))
-        ya, yb = sorted((y - sy * r, cy))
+        sx, xa, xb, ya, yb = pillar_rect(x, y, rim_gap)
         rim_cuts.append(box(xa, ya, z_ci - 1, xb, yb, z_ci + rim_h + 1))
     xs = s * in_w / 2
     xa, xb = sorted((xs - s * 3.0, xs + s * 1.0))
@@ -587,6 +580,15 @@ def main():
     ok &= gap("ESP32 module -> cradle pad", e["module"], back, 0.0, 0.3)
     ok &= gap("ESP32 USB-C -> cradle pads", e["usb"], back, 0.0, 0.3)
     ok &= gap("display glass -> front face", d["rtp"], front, 0.1, 0.5)
+
+    # the display screws go in after the display is in the front part: each needs a free
+    # straight column behind it for the screw head and the screwdriver
+    reach = fuse([cyl(access_d, x, y, z_ci - 30, z_pb - 0.01) for (x, y) in lcd_holes])
+    vol = overlap(reach, front)
+    good = vol < 0.01
+    ok &= good
+    print(f"  {'display screws: screwdriver access':38s} blocked {vol:7.3f} mm3 "
+          f"(column d {access_d})  {'OK' if good else 'BLOCKED'}")
 
     # stability: centre of mass (uniform density) over the foot's desk contact
     fd, bd = to_desk(front), to_desk(back)
