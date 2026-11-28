@@ -1,0 +1,281 @@
+# TFT informer: ESP32-S3-DevKitC-1 (N16R8) + MSP3520 3.5" ILI9488 SPI display.
+# Shows the outside weather and the bedroom climate from Home Assistant.
+#
+# Build / flash (see README.md):
+#   esphome run tft-informer.yaml
+#
+# Wiring: docs/wiring.md. Portrait, 320 x 480, display header at the bottom.
+
+substitutions:
+  name: tft-informer
+  friendly_name: TFT Informer
+
+  # --- Home Assistant entities (change these to yours) ---
+  weather_entity: weather.homegismeteo           # condition = state, outside temperature = attribute
+  bedroom_temp_entity: sensor.tz3210_ncw88jfq_ts0201_temperature
+  bedroom_humidity_entity: sensor.tz3210_ncw88jfq_ts0201_humidity
+  bedroom_co2_entity: sensor.co2_sensor_carbon_dioxide
+
+  pressure_unit: mmHg   # unit of the weather entity's pressure attribute
+
+  # CO2 colour thresholds, ppm
+  co2_ok: "800"
+  co2_high: "1200"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption: {}        # uses the api encryption key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+# ---------------------------------------------------------------------------
+# Data from Home Assistant
+# ---------------------------------------------------------------------------
+text_sensor:
+  - platform: homeassistant
+    id: weather_state
+    entity_id: ${weather_entity}
+    internal: true
+    on_value:
+      - component.update: disp
+
+sensor:
+  - platform: homeassistant
+    id: outside_temp
+    entity_id: ${weather_entity}
+    attribute: temperature
+    internal: true
+    on_value:
+      - component.update: disp
+  - platform: homeassistant
+    id: outside_pressure
+    entity_id: ${weather_entity}
+    attribute: pressure
+    internal: true
+    on_value:
+      - component.update: disp
+  - platform: homeassistant
+    id: bedroom_temp
+    entity_id: ${bedroom_temp_entity}
+    internal: true
+    on_value:
+      - component.update: disp
+  - platform: homeassistant
+    id: bedroom_humidity
+    entity_id: ${bedroom_humidity_entity}
+    internal: true
+    on_value:
+      - component.update: disp
+  - platform: homeassistant
+    id: bedroom_co2
+    entity_id: ${bedroom_co2_entity}
+    internal: true
+    on_value:
+      - component.update: disp
+
+# ---------------------------------------------------------------------------
+# Backlight: shows up in Home Assistant as a dimmable light
+# ---------------------------------------------------------------------------
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin: GPIO8
+    frequency: 20kHz
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: Backlight
+    output: backlight_pwm
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0.5s
+
+# ---------------------------------------------------------------------------
+# Display
+# ---------------------------------------------------------------------------
+spi:
+  clk_pin: GPIO12
+  mosi_pin: GPIO11
+
+display:
+  - platform: mipi_spi
+    id: disp
+    model: ILI9488
+    cs_pin: GPIO10
+    dc_pin: GPIO9
+    reset_pin: GPIO14
+    data_rate: 40MHz
+    # If the picture is mirrored, colours are inverted or red/blue are swapped,
+    # adjust these (see README.md):
+    # invert_colors: true
+    # color_order: bgr
+    # transform: {mirror_x: true, mirror_y: false, swap_xy: false}
+    update_interval: 15s    # redraw (clock) every 15 s; sensor changes redraw at once
+    lambda: |-
+      const int W = it.get_width();
+      auto white = Color(0xFFFFFF);
+      auto grey = Color(0x8A9099);
+      auto dim = Color(0x30343A);
+
+      // ---- weather condition -> label, icon, colour ----
+      std::string cond = id(weather_state).has_state() ? id(weather_state).state : "";
+      const char *label = "No data";
+      image::Image *icon = id(wx_unknown);
+      Color icol = grey;
+      if (cond == "sunny")               { label = "Sunny";         icon = id(wx_sunny);          icol = Color(0xFFC83D); }
+      else if (cond == "clear-night")    { label = "Clear night";   icon = id(wx_night);          icol = Color(0xC9D3FF); }
+      else if (cond == "partlycloudy")   { label = "Partly cloudy"; icon = id(wx_partlycloudy);   icol = Color(0xFFD97A); }
+      else if (cond == "cloudy")         { label = "Cloudy";        icon = id(wx_cloudy);         icol = Color(0xB8C0CC); }
+      else if (cond == "fog")            { label = "Fog";           icon = id(wx_fog);            icol = Color(0xA0A8B0); }
+      else if (cond == "rainy")          { label = "Rainy";         icon = id(wx_rainy);          icol = Color(0x5AA9FF); }
+      else if (cond == "pouring")        { label = "Pouring";       icon = id(wx_pouring);        icol = Color(0x3D8BFF); }
+      else if (cond == "snowy")          { label = "Snowy";         icon = id(wx_snowy);          icol = Color(0xE8F4FF); }
+      else if (cond == "snowy-rainy")    { label = "Sleet";         icon = id(wx_snowy_rainy);    icol = Color(0x9CCBFF); }
+      else if (cond == "hail")           { label = "Hail";          icon = id(wx_hail);           icol = Color(0xBFE3FF); }
+      else if (cond == "lightning")      { label = "Lightning";     icon = id(wx_lightning);      icol = Color(0xFFE14D); }
+      else if (cond == "lightning-rainy"){ label = "Thunderstorm";  icon = id(wx_lightning_rainy);icol = Color(0xFFE14D); }
+      else if (cond == "windy")          { label = "Windy";         icon = id(wx_windy);          icol = Color(0x7FD8D0); }
+      else if (cond == "windy-variant")  { label = "Windy, cloudy"; icon = id(wx_windy_variant);  icol = Color(0x7FD8D0); }
+      else if (cond == "exceptional")    { label = "Exceptional";   icon = id(wx_unknown);        icol = Color(0xFF6B5A); }
+
+      it.fill(Color::BLACK);
+
+      // ---- Date and time (Home Assistant's clock and time zone) ----
+      auto now = id(ha_time).now();
+      if (now.is_valid()) {
+        it.strftime(16, 30, id(f_time), white, TextAlign::CENTER_LEFT, "%H:%M", now);
+        it.strftime(W - 16, 30, id(f_text), grey, TextAlign::CENTER_RIGHT, "%a %d %b", now);
+      } else {
+        it.print(16, 30, id(f_time), grey, TextAlign::CENTER_LEFT, "--:--");
+      }
+      it.filled_rectangle(16, 60, W - 32, 2, dim);
+
+      // ---- Outside ----
+      it.print(16, 72, id(f_label), grey, "OUTSIDE");
+      it.image(16, 96, icon, icol);
+      if (id(outside_temp).has_state() && !std::isnan(id(outside_temp).state))
+        it.printf(W - 16, 140, id(f_big), white, TextAlign::CENTER_RIGHT, "%.0f°", id(outside_temp).state);
+      else
+        it.print(W - 16, 140, id(f_big), grey, TextAlign::CENTER_RIGHT, "--°");
+      it.print(W - 16, 186, id(f_text), icol, TextAlign::CENTER_RIGHT, label);
+      if (id(outside_pressure).has_state() && !std::isnan(id(outside_pressure).state))
+        it.printf(W - 16, 214, id(f_text), grey, TextAlign::CENTER_RIGHT, "%.0f ${pressure_unit}",
+                  id(outside_pressure).state);
+
+      // ---- divider ----
+      it.filled_rectangle(16, 234, W - 32, 2, dim);
+
+      // ---- Bedroom ----
+      it.print(16, 244, id(f_label), grey, "BEDROOM");
+
+      auto row = [&](int y, image::Image *img, Color c, sensor::Sensor *s,
+                     const char *fmt, const char *unit) {
+        it.image(16, y, img, c);
+        if (s->has_state() && !std::isnan(s->state)) {
+          it.printf(80, y + 32, id(f_mid), white, TextAlign::CENTER_LEFT, fmt, s->state);
+        } else {
+          it.print(80, y + 32, id(f_mid), grey, TextAlign::CENTER_LEFT, "--");
+        }
+        it.print(W - 16, y + 40, id(f_text), grey, TextAlign::CENTER_RIGHT, unit);
+      };
+
+      row(272, id(ic_temp), Color(0xFF8A5C), id(bedroom_temp), "%.1f", "°C");
+      row(340, id(ic_humidity), Color(0x5AA9FF), id(bedroom_humidity), "%.0f", "%");
+
+      // CO2: colour by level
+      Color co2c = grey;
+      if (id(bedroom_co2).has_state() && !std::isnan(id(bedroom_co2).state)) {
+        float v = id(bedroom_co2).state;
+        co2c = v < ${co2_ok} ? Color(0x4CD97B) : (v < ${co2_high} ? Color(0xFFC83D) : Color(0xFF5A4E));
+      }
+      row(408, id(ic_co2), co2c, id(bedroom_co2), "%.0f", "ppm");
+
+      // ---- connection status: red dot while Home Assistant is not connected ----
+      if (!api::global_api_server->is_connected())
+        it.filled_circle(W - 21, 81, 5, Color(0xFF5A4E));
+
+# ---------------------------------------------------------------------------
+# Fonts and icons (downloaded when compiling)
+# ---------------------------------------------------------------------------
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_time
+    size: 44
+    glyphs: "0123456789:-"
+  - file: "gfonts://Roboto@700"
+    id: f_big
+    size: 80
+    glyphs: "0123456789-.°"
+  - file: "gfonts://Roboto@500"
+    id: f_mid
+    size: 52
+    glyphs: "0123456789-.°"
+  - file: "gfonts://Roboto@400"
+    id: f_text
+    size: 26
+  - file: "gfonts://Roboto@500"
+    id: f_label
+    size: 18
+
+image:
+  - platform: file
+    defaults:
+      type: binary
+      transparency: chroma_key
+      resize: 112x112
+    files:
+      - {file: "mdi:weather-sunny", id: wx_sunny}
+      - {file: "mdi:weather-night", id: wx_night}
+      - {file: "mdi:weather-partly-cloudy", id: wx_partlycloudy}
+      - {file: "mdi:weather-cloudy", id: wx_cloudy}
+      - {file: "mdi:weather-fog", id: wx_fog}
+      - {file: "mdi:weather-rainy", id: wx_rainy}
+      - {file: "mdi:weather-pouring", id: wx_pouring}
+      - {file: "mdi:weather-snowy", id: wx_snowy}
+      - {file: "mdi:weather-snowy-rainy", id: wx_snowy_rainy}
+      - {file: "mdi:weather-hail", id: wx_hail}
+      - {file: "mdi:weather-lightning", id: wx_lightning}
+      - {file: "mdi:weather-lightning-rainy", id: wx_lightning_rainy}
+      - {file: "mdi:weather-windy", id: wx_windy}
+      - {file: "mdi:weather-windy-variant", id: wx_windy_variant}
+      - {file: "mdi:help-circle-outline", id: wx_unknown}
+  - platform: file
+    defaults:
+      type: binary
+      transparency: chroma_key
+      resize: 56x56
+    files:
+      - {file: "mdi:thermometer", id: ic_temp}
+      - {file: "mdi:water-percent", id: ic_humidity}
+      - {file: "mdi:molecule-co2", id: ic_co2}

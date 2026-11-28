@@ -1,3 +1,6 @@
 __pycache__/
 .DS_Store
 hardware/stand/ref/
+# ESPHome
+firmware/secrets.yaml
+firmware/.esphome/
