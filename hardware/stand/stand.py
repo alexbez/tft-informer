@@ -98,13 +98,19 @@ P = dict(
     rib_t=6.0, rib_gap=0.1,     # ribs from the front face hold the ESP32 at both ends
     pad_gap=0.1,                # cradle pads under the module / USB receptacles
     fence_t=1.2, fence_gap=0.3,
+    fence_above=1.5,            # fences rise this far above the board's pin side
+    # snap hooks over the far (module) end of the ESP32: they flex outwards as the board is pressed in
+    hook_t=1.0, hook_v=(4.0, 9.0), hook_gap=0.2, hook_lip=0.7, hook_lip_t=0.8, lip_gap=0.1,
+    # stops against the inner end of the WROOM module (keep the board from sliding towards the USB end)
+    stop_l=1.5, stop_v=(8.5, 9.9), stop_up=1.0, stop_gap=0.15,
 
     # --- back cover ---
     rim_t=1.2, rim_h=2.0, rim_gap=0.2,
-    boss_d=7.0, boss_inset=2.8, boss_top=-14.5,     # pillar stops behind the display's back parts
-    boss_y=11.5,        # pillar centres this far from the top / bottom inside walls: clear of the
-                        # display screws, which must stay reachable with a screwdriver from behind
-    # the bosses are solid pillars joined to the side walls, with a 45 deg taper at the end
+    boss_d=6.4, boss_top=-25.0,     # pillar runs from the back cover to here (14.6 mm long)
+    boss_clear=0.3,     # pillars sit beside the display, this far from its edge, so the display
+                        # drops straight into the box past them
+    boss_y=11.5,        # pillar centres this far from the top / bottom inside walls
+    # the pillars are joined to the side walls along their length, with a 45 deg taper at the end
     access_d=7.0,       # free column above each display screw (head 5.5 + screwdriver room)
     screw_pilot_d=2.6, screw_clear_d=3.4, screw_head_d=6.4, screw_len=None,
     vents=5, vent_w=2.4, vent_l=30.0, vent_y=(64.0, 90.0),
@@ -138,7 +144,9 @@ depth = -z_back
 
 # Box (inside / outside)
 esp_end = esp_l + esp_usb_over                # USB receptacle face -> far PCB end
-in_w = max(lcd_w + 2 * fit + 2 * 3.0, esp_end + 0.2 + 0.4)
+bx = lcd_w / 2 + fit + boss_clear + boss_d / 2        # pillar centre X, beside the display
+in_w = max(lcd_w + 2 * fit + 2 * 3.0, esp_end + 0.2 + 0.4,
+           2 * (bx + boss_d / 2 - 0.7))                 # pillar sunk 0.7 mm into the wall
 in_w = math.ceil(in_w * 2) / 2
 in_y0, in_y1 = -0.5, lcd_h + 0.5
 out_w = in_w + 2 * wall
@@ -146,9 +154,9 @@ y0, y1 = in_y0 - wall, in_y1 + wall
 foot_len = depth + foot_extra
 foot_drop = foot_end_t + foot_len * math.tan(t_rad)     # foot height under the front face
 
-# ESP32 placement: USB receptacle face 0.2 mm inside the side wall
+# ESP32 placement: centred across the box, so the ribs at both side walls reach its ends
 s = usb_side
-x_usb_face = s * (in_w / 2 - 0.2)
+x_usb_face = s * (esp_end / 2)
 x_usb_end = x_usb_face - s * esp_usb_over     # PCB end at the USB side
 
 
@@ -191,6 +199,12 @@ def prism_x(x0, x1, pts_yz):
     return face_.extrude(V(x1 - x0, 0, 0))
 
 
+def prism_y(y0_, y1_, pts_xz):
+    pts = [V(x, y0_, z) for (x, z) in pts_xz]
+    face_ = Part.Face(Part.makePolygon(pts + [pts[0]]))
+    return face_.extrude(V(0, y1_ - y0_, 0))
+
+
 def frustum(cx, cy, z0, l0, w0, z1, l1, w1):
     def rect(z, l, w):
         return Part.makePolygon([V(cx - l / 2, cy - w / 2, z), V(cx + l / 2, cy - w / 2, z),
@@ -229,7 +243,6 @@ for sx in (-1, 1):
         hx, hy = lcd_xy(lcd_hole[0], lcd_hole[1] + sy * lcd_hole_dy)
         lcd_holes.append((sx * abs(hx), hy))
 
-bx = in_w / 2 - boss_inset
 bosses = [(sx * bx, yy) for sx in (-1, 1) for yy in (in_y0 + boss_y, in_y1 - boss_y)]
 
 usb_open_w = (esp_usb_v[1] - esp_usb_v[0]) + usb_overmold[0] + 2 * usb_open[1]
@@ -359,7 +372,25 @@ def back_cover():
     for sv in (-1, 1):
         ya = esp_y + sv * (esp_w / 2 + fence_gap)
         yb = ya + sv * fence_t
-        adds.append(box(x_lo, min(ya, yb), z_ci - 0.01, x_hi, max(ya, yb), z_ec + esp_t / 2))
+        adds.append(box(x_lo, min(ya, yb), z_ci - 0.01, x_hi, max(ya, yb), z_epin + fence_above))
+    # snap hooks at the far end: arm beside the board end, lip over the pin side, 45 deg lead-in
+    x_far = x_usb_end - s * esp_l                     # far PCB end (the module is flush with it)
+    zl0 = z_epin + lip_gap
+    zl1 = zl0 + hook_lip_t
+    z_top = zl1 + hook_lip + 0.2
+    xa_in = x_far - s * hook_gap                      # arm face towards the board
+    xa_out = xa_in - s * hook_t
+    x_lip = x_far + s * hook_lip
+    for sv in (-1, 1):
+        ya, yb = sorted((esp_y + sv * hook_v[0], esp_y + sv * hook_v[1]))
+        arm = box(min(xa_in, xa_out), ya, z_ci - 0.01, max(xa_in, xa_out), yb, z_top)
+        lip = prism_y(ya, yb, [(xa_in, zl0), (x_lip, zl0), (x_lip, zl1), (xa_in, z_top)])
+        adds += [arm, lip]
+    # stops at the module's inner end, beside it (clear of the parts and the pin stubs)
+    ml, mh = esp_mod[0], esp_mod[2]
+    for sv in (-1, 1):
+        adds.append(ebox(esp_l - ml - stop_gap - stop_l, esp_l - ml - stop_gap,
+                         sv * stop_v[0], sv * stop_v[1], mh - stop_up, (z_ec - z_ci) + 0.01))
     cover = fuse(adds)
 
     cuts = []
@@ -580,6 +611,28 @@ def main():
     ok &= gap("ESP32 module -> cradle pad", e["module"], back, 0.0, 0.3)
     ok &= gap("ESP32 USB-C -> cradle pads", e["usb"], back, 0.0, 0.3)
     ok &= gap("display glass -> front face", d["rtp"], front, 0.1, 0.5)
+    ok &= gap("ESP32 pin side -> snap hook lips", e["pcb"], back, 0.0, 0.3)
+    stop_zone = ebox(esp_l - esp_mod[0] - stop_gap - stop_l - 0.5, esp_l - esp_mod[0] - 0.01,
+                     -esp_w / 2, esp_w / 2, 0.01, esp_mod[2] + 0.05)
+    ok &= gap("ESP32 module end -> module stops", e["module"], back.common(stop_zone), 0.05, 0.3)
+    # the hooks really reach over the board, and the stops really overlap the module's end
+    x_far = x_usb_end - s * esp_l
+    lip_probe = box(min(x_far, x_far + s * hook_lip) + 0.05 * s, esp_y + hook_v[0] + 0.5,
+                    z_epin + 0.01, max(x_far, x_far + s * hook_lip) - 0.05 * s,
+                    esp_y + hook_v[1] - 0.5, z_epin + lip_gap + 0.3)
+    hooked = overlap(lip_probe, back) > 0.01
+    ok &= hooked
+    print(f"  {'snap hooks reach over the ESP32 end':38s} {hook_lip:.1f} mm  "
+          f"{'OK' if hooked else 'FAIL'}")
+
+    # the display goes in glass first, straight down through the open back: nothing in the
+    # front part may stick into its outline behind its final position
+    drop = box(-lcd_w / 2, 0, z_ci - 5, lcd_w / 2, lcd_h, z_pf - 0.01)
+    vol = overlap(drop, front)
+    good = vol < 0.01
+    ok &= good
+    print(f"  {'display drops straight in':38s} blocked {vol:7.3f} mm3  "
+          f"{'OK' if good else 'BLOCKED'}")
 
     # the display screws go in after the display is in the front part: each needs a free
     # straight column behind it for the screw head and the screwdriver

@@ -4,7 +4,7 @@ A 3D-printed desk stand for the MSP3520 3.5" SPI TFT (320×480, ILI9488), standi
 
 ![assembly](out/preview_assembly.png)
 
-On the desk it is **69 mm wide, 81 mm deep and 115 mm tall**. The visible screen area runs from 34 to 103 mm above the desk.
+On the desk it is **74 mm wide, 81 mm deep and 115 mm tall**. The visible screen area runs from 34 to 103 mm above the desk.
 
 The box behind the screen is 42 mm deep. That depth is set by the wiring: the boards are connected with Dupont jumper wires plugged onto their pre-soldered pins.
 
@@ -31,7 +31,8 @@ It takes a few seconds and prints these checks. Every line must say `OK`, and th
 
 - **Parts:** each part is valid and is one closed solid.
 - **Interference:** every pair of parts, board models, Dupont plugs, the USB-C cable plug and an SD card is checked for overlap.
-- **Gaps:** room for the wire bends, how firmly the ESP32 is held, and the gap between the glass and the front.
+- **Gaps:** room for the wire bends, how firmly the ESP32 is held (ribs, pads, snap hooks reaching over the board, module stops), and the gap between the glass and the front.
+- **Display drops in:** nothing in the front part sticks into the display's outline, so the display goes straight in through the open back, glass first.
 - **Screwdriver access:** a free 7 mm column behind each display screw, so the screws can be put in and tightened after the display is in the front part.
 - **Stability:** the centre of mass must sit well inside the foot.
 - **Overhangs:** each part is checked in its print orientation for anything steeper than 45°, plus bridge lengths.
@@ -49,7 +50,7 @@ PREVIEW=1 /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd stand.py
 | Part | Orientation | Notes |
 |---|---|---|
 | Front part | **front face down** (that's how the STL is oriented) | About 50 mm tall. The only bridge is the 27 mm roof of the SD-card slot. The four screw pillars on the side walls end in 45° tapers. The USB-C opening is a notch at the open edge of the wall, so it has no roof. A textured PEI plate gives the front a nice finish. |
-| Back cover | **outside down** (as in the STL) | Flat plate. The rim, pads and fences grow straight up, and the screw holes are 90° countersinks. |
+| Back cover | **outside down** (as in the STL) | Flat plate. The rim, pads, fences and snap hooks grow straight up, and the screw holes are 90° countersinks. The hooks' 0.8 mm lips overhang 0.9 mm, which prints fine without support. PETG makes the hooks more forgiving than PLA. |
 
 Use 0.2 mm layers, 3 walls (4 makes the screw pillars even stronger) and 15–20 % infill. The foot is a solid wedge in the model, so the slicer fills it with infill. A bit more infill (25 %) makes the stand heavier and steadier.
 
@@ -66,9 +67,13 @@ Self-tapping or ordinary machine screws both work in PLA or PETG. Don't overtigh
 
 ## Assembly
 
-1. **Display:** lay the front part face down. Put the display in glass first, with the **14-pin header (J2) at the foot end** and the SD-card socket towards the slot in the left wall. Peel off the screen protector film first. Screw the display to the four standoffs with the M3×6 screws. They are in the corners, and nothing in the box is in the way of the screwdriver.
+1. **Display:** lay the front part face down. Peel off the screen protector film first. Lower the display straight in, glass first, past the four screw pillars beside it. The **14-pin header (J2) goes at the foot end**, and the SD-card socket towards the slot in the left wall. Screw the display to the four standoffs with the M3×6 screws. They are in the corners, and nothing in the box is in the way of the screwdriver.
 2. **Display wires:** plug the Dupont wires onto the display's header pins, which point towards you. Which pin goes where is in [the wiring guide](../../docs/wiring.md).
-3. **ESP32:** lay the board **components down** in the back cover's cradle. Its WROOM module rests on the large pad and its USB-C ports on the two small pads. Put the **USB-C end at the gap in the cover's rim**. The two fences keep it in place sideways.
+3. **ESP32:** lay the board **components down** in the back cover's cradle, with the **USB-C end at the gap in the cover's rim**. Press the module end down until it clicks under the two snap hooks. The board is then held without the front part:
+   - **Up and down:** the WROOM module rests on the large pad and the USB-C ports on the two small pads. The snap hooks hold the module end down. When the stand is closed, the front part's ribs also press both ends down.
+   - **Sideways:** two fences along the long edges rise 1.5 mm above the board.
+   - **Lengthwise:** the snap hooks stop the board sliding towards the module end, for example when you plug in a cable. Two small stops beside the module's inner end stop it sliding towards the USB end when you unplug.
+   - **To take it out:** push the two hooks outwards and lift the module end.
 4. **ESP32 wires:** plug the other wire ends onto the ESP32's pins, which now point up. Bend the wires over sideways. There is 5 mm between the plug ends and the back of the display.
 5. **Close:** lower the cover onto the front part so its rim drops inside the walls. The USB-C ports line up with the opening in the right-hand wall. Two ribs inside the front part press the ESP32's ends down into the cradle, so the board can't move. Screw on the cover with the four M3×12 countersunk screws.
 
@@ -97,10 +102,11 @@ These values are not on any drawing. Measure them and change the parameter at th
 
 | Parameter | Value used | What it is |
 |---|---|---|
-| `esp_l`, `esp_w` | 62.74 × 25.4 | ESP32 PCB size. The box width (64 mm inside) follows from `esp_l`. |
+| `esp_l`, `esp_w` | 62.74 × 25.4 | ESP32 PCB size. The ESP32 sits centred across the box. |
 | `esp_rows`, `esp_pin0` | 22.86, 3.0 | Distance between the pin rows, and the first pin's distance from the USB end |
 | `esp_usb_v`, `esp_usb_over` | ±6.0, 0.5 | Positions of the two USB-C ports across the board, and how far they stick out past the PCB edge |
 | `esp_mod` | 18 × 25.5 × 3.1 | WROOM-1 module size. It sits at the end opposite the USB ports. |
+| `stop_v`, `stop_up` | 8.5–9.9 mm from the centre line, 1.0 mm | Where the module stops sit, and how far they reach up along the module's inner end. Check that no part on your board sits there, 1–2 mm from the module. If one does, move `stop_v` or set `stop_l` smaller. |
 | `lcd_sd`, `lcd_sd_card_y`, `sd_slot` | full-size SD, centre 32.15 mm from the top | The drawing only dimensions the socket's 32.15 mm; I took the rest from the drawing's scale. If a card doesn't line up with the slot, adjust these or set `sd_slot=False`. |
 | `plug_l`, `wire_room` | 14, 5 | Dupont housing length, and the room for the wire bends at the plug ends |
 
@@ -112,10 +118,14 @@ These values are not on any drawing. Measure them and change the parameter at th
 | `foot_extra` | 8 mm | How far the foot reaches behind the back cover. Longer is steadier. The check wants the centre of mass at least 8 mm inside the foot; it is 16 mm now. |
 | `esp_y` | 30 mm | Height of the ESP32 inside the box, measured from the bottom edge of the display PCB |
 | `usb_side` | +1 | +1 puts the USB-C opening on the right side (seen from the front), −1 on the left. If you change it, also check the SD slot: it is always in the left wall. |
-| `boss_d` | 7.0 mm | Thickness of the back cover's screw pillars. Each pillar is joined to a side wall along its whole length. |
-| `boss_y` | 11.5 mm | Pillar distance from the top and bottom walls. This keeps the pillars beside the display screws, not over them, so a screwdriver can reach those screws. |
+| `boss_d` | 6.4 mm | Thickness of the back cover's screw pillars. They stand in the strip between the display's edge and the side wall, so they never block the display. Each is joined to the wall along its whole length. This strip sets the box width: 69 mm inside. |
+| `boss_clear` | 0.3 mm | Gap between a pillar and the display's edge |
+| `boss_top` | −25 mm | Where the pillars end. They are 14.6 mm long, from the back cover towards the screen. |
+| `boss_y` | 11.5 mm | Pillar distance from the top and bottom walls |
 | `fit` | 0.3 mm | Clearance around boards |
 | `wall`, `face`, `floor` | 2.0, 2.0, 2.5 mm | Wall, front face and back plate thicknesses |
 | `glass_gap` | 0.3 mm | Gap between the glass and the inside of the front face |
 | `win_margin` | 0.6 mm | Extra window size around the active area |
 | `vents` | 5 | Vent slots in the back cover. Set to 0 for none. |
+| `hook_lip`, `hook_t` | 0.7, 1.0 mm | How far the snap hooks reach over the ESP32's end, and how thick their arms are. A thinner arm or a smaller lip makes the hooks easier to click in. |
+| `fence_above` | 1.5 mm | How far the side fences rise above the ESP32 |
