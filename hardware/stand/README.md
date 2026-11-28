@@ -66,7 +66,7 @@ Self-tapping or ordinary machine screws both work in PLA or PETG. Don't overtigh
 ## Assembly
 
 1. **Display:** lay the front part face down. Put the display in glass first, with the **14-pin header (J2) at the foot end** and the SD-card socket towards the slot in the left wall. Peel off the screen protector film first. Screw the display to the four standoffs with the M3×6 screws.
-2. **Display wires:** plug the Dupont wires onto the display's header pins. They point towards you.
+2. **Display wires:** plug the Dupont wires onto the display's header pins, which point towards you. Which pin goes where is in [the wiring guide](../../docs/wiring.md).
 3. **ESP32:** lay the board **components down** in the back cover's cradle. Its WROOM module rests on the large pad and its USB-C ports on the two small pads. Put the **USB-C end at the gap in the cover's rim**. The two fences keep it in place sideways.
 4. **ESP32 wires:** plug the other wire ends onto the ESP32's pins, which now point up. Bend the wires over sideways. There is 5 mm between the plug ends and the back of the display.
 5. **Close:** lower the cover onto the front part so its rim drops inside the walls. The USB-C ports line up with the opening in the right-hand wall. Two ribs inside the front part press the ESP32's ends down into the cradle, so the board can't move. Screw on the cover with the four M3×12 countersunk screws.
