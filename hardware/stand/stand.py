@@ -284,7 +284,12 @@ def wall_pillar(x, y):
     zt = boss_top + h
     sq1 = Part.makePolygon([V(ta, ya, zt), V(tb, ya, zt), V(tb, yb, zt), V(ta, yb, zt),
                             V(ta, ya, zt)])
-    return fuse([col, Part.makeLoft([sq0, sq1], True)])
+    wedge = Part.makeLoft([sq0, sq1], True)
+    # trim the wedge to the pillar's own rounded outline, so the taper continues the round
+    # pillar seamlessly instead of sticking out as a square block
+    d_shape = fuse([box(xa2, ya, za - 0.01, xb2, yb, zt + 0.01),
+                    cyl(boss_d, x, y, za - 0.01, zt + 0.01)])
+    return fuse([col, wedge.common(d_shape)])
 
 
 def front_part():
