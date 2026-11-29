@@ -13,6 +13,6 @@ A desk "informer": a 3.5" SPI TFT (MSP3520, 320×480, ILI9488) driven by an ESP3
 | Qty | Screw | Where | Notes |
 |---|---|---|---|
 | 4 | **M3×6**, pan head (M2.5×6 also fits) | Display → the four standoffs in the front part | They go through the display's Ø3.2 mm mounting holes and thread into 2.5 mm printed pilot holes. |
-| 4 | **M3×12**, countersunk (flat head, 90°) | Back cover → the four pillars on the side walls | Head diameter up to 6.4 mm, e.g. DIN 965 / ISO 7046. They thread into 2.6 mm printed pilot holes and bite 9.5 mm. M3×12 to M3×16 fit. |
+| 4 | **M3×12**, pan head (or cheese / cap head) | Back cover → the four pillars on the side walls | Head diameter up to 6.0 mm, e.g. ISO 7045 / DIN 7985, ISO 1207 or DIN 912. The heads sit in flat 1 mm recesses. The screws thread into 2.6 mm printed pilot holes and bite 11 mm. M3×10 and M3×12 fit. |
 
 Self-tapping screws or ordinary machine screws both work in PLA or PETG. Don't overtighten them. Optionally, put 4 small adhesive rubber feet under the foot. More detail is in the [stand's README](hardware/stand/README.md#parts-needed).

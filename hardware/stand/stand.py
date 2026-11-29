@@ -47,7 +47,7 @@ P = dict(
     fit=0.3,            # clearance around boards
     wall=2.0,           # side / top / bottom walls
     face=2.0,           # front face
-    floor=2.5,          # back cover plate
+    floor=2.0,          # back cover plate
     top_r=6.0,          # outer radius of the two top corners
     edge_r=1.0,         # rounding of the front face and back plate outer edges
 
@@ -112,7 +112,10 @@ P = dict(
     boss_y=11.5,        # pillar centres this far from the top / bottom inside walls
     # the pillars are joined to the side walls along their length, with a 45 deg taper at the end
     access_d=7.0,       # free column above each display screw (head 5.5 + screwdriver room)
-    screw_pilot_d=2.6, screw_clear_d=3.4, screw_head_d=6.4, screw_len=None,
+    screw_pilot_d=2.6, screw_clear_d=3.4, screw_len=None,
+    cbore_d=6.5, cbore_h=1.0,   # flat-bottomed recess for the cover screws' pan heads
+    cbore_skin=0.2,     # one-layer skin over the screw hole at the recess bottom, so the recess
+                        # roof prints as a clean bridge; the screw pokes through it. 0 = open hole
     vents=5, vent_w=2.4, vent_l=30.0, vent_y=(64.0, 90.0),
 )
 globals().update(P)
@@ -399,11 +402,9 @@ def back_cover():
     cover = fuse(adds)
 
     cuts = []
-    csk_h = (screw_head_d - screw_clear_d) / 2           # 90 degree countersink
-    for (x, y) in bosses:
-        cuts.append(cyl(screw_clear_d, x, y, z_back - 1, z_ci + 1))
-        cuts.append(Part.makeCone(screw_head_d / 2 + 0.1, screw_clear_d / 2, csk_h + 0.1,
-                                  V(x, y, z_back - 0.1)))
+    for (x, y) in bosses:      # clearance hole + flat counterbore for a pan head
+        cuts.append(cyl(screw_clear_d, x, y, z_back + cbore_h + cbore_skin, z_ci + 1))
+        cuts.append(cyl(cbore_d, x, y, z_back - 1, z_back + cbore_h))
     # vent slots behind the upper part of the display
     if vents:
         pitch_v = (vent_y[1] - vent_y[0]) / max(vents - 1, 1)
@@ -508,7 +509,7 @@ def overhang_report(name, sh):
     """Find downward faces steeper than 45 deg above the bed (sh in print orientation).
 
     Flat roofs (bridges) are fine if short; anything else steeper than 45 deg fails.
-    Edge rounding touching the bed (z <= edge_r) is ignored.
+    The lowest part of the bed-side edge rounding (z <= 0.3 * edge_r) is ignored.
     """
     import numpy as np
     ok, found = True, False
@@ -527,7 +528,7 @@ def overhang_report(name, sh):
         if sh.isInside(V(*c), 0.001, False):
             nz = -nz
         bad = (nz < -0.74)   # 45 deg cones/countersinks are fine (-0.707)
-        bad &= (T[:, :, 2].min(axis=1) > edge_r + 0.01)
+        bad &= (T[:, :, 2].min(axis=1) > 0.3 * edge_r + 0.01)
         a = area[bad].sum()
         if a < 0.5:
             continue
@@ -564,11 +565,11 @@ def main():
     global screw_len
     bite_max = boss_top - 1.0 - z_ci
     if screw_len is None:
-        screw_len = next(L for L in (8, 10, 12, 16, 20) if L - floor >= 8)
-    bite = screw_len - floor
+        screw_len = next(L for L in (8, 10, 12, 16, 20) if L - (floor - cbore_h) >= 9.5)
+    bite = screw_len - (floor - cbore_h)
     print(f"outer size: {out_w:.1f} wide x {y1 - y0:.1f} along the screen x {depth:.1f} deep, "
           f"foot {foot_len:.1f} long, {foot_drop:.1f} under the front")
-    print(f"tilt {tilt:.0f} deg; cover screws 4x M3x{screw_len} countersunk, bite {bite:.1f} mm "
+    print(f"tilt {tilt:.0f} deg; cover screws 4x M3x{screw_len} pan head, bite {bite:.1f} mm "
           f"(max {bite_max:.1f}); display screws 4x M3x6 (or M2.5x6)")
 
     d = display_model()

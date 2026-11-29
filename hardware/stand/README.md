@@ -6,7 +6,7 @@ A 3D-printed desk stand for the MSP3520 3.5" SPI TFT (320×480, ILI9488), standi
 
 On the desk it is **74 mm wide, 81 mm deep and 115 mm tall**. The visible screen area runs from 34 to 103 mm above the desk.
 
-The box behind the screen is 42 mm deep. That depth is set by the wiring: the boards are connected with Dupont jumper wires plugged onto their pre-soldered pins.
+The box behind the screen is 41.6 mm deep. That depth is set by the wiring: the boards are connected with Dupont jumper wires plugged onto their pre-soldered pins.
 
 ## Files
 
@@ -50,7 +50,7 @@ PREVIEW=1 /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd stand.py
 | Part | Orientation | Notes |
 |---|---|---|
 | Front part | **front face down** (that's how the STL is oriented) | About 50 mm tall. The only bridge is the 27 mm roof of the SD-card slot. The four screw pillars on the side walls end in 45° tapers. The USB-C opening is a notch at the open edge of the wall, so it has no roof. A textured PEI plate gives the front a nice finish. |
-| Back cover | **outside down** (as in the STL) | Flat plate. The rim, pads, fences and snap hooks grow straight up, and the screw holes are 90° countersinks. The hooks' 0.8 mm lips overhang 0.9 mm, which prints fine without support. PETG makes the hooks more forgiving than PLA. |
+| Back cover | **outside down** (as in the STL) | Flat plate. The rim, pads, fences and snap hooks grow straight up, The four screw holes have flat round recesses (Ø6.5 mm, 1 mm deep) for the screw heads. A 0.2 mm skin closes each screw hole at the bottom of its recess, so the recess roof prints as a clean bridge without supports. The screw pokes through the skin, or open it with a 3 mm drill or a hobby knife. If you'd rather print open holes with supports, set `cbore_skin=0` and turn on supports (on the build plate only). The hooks' 0.8 mm lips overhang 0.9 mm, which prints fine without support. PETG makes the hooks more forgiving than PLA. |
 
 Use 0.2 mm layers, 3 walls (4 makes the screw pillars even stronger) and 15–20 % infill. The foot is a solid wedge in the model, so the slicer fills it with infill. A bit more infill (25 %) makes the stand heavier and steadier.
 
@@ -59,7 +59,7 @@ Use 0.2 mm layers, 3 walls (4 makes the screw pillars even stronger) and 15–20
 | Qty | Part | For |
 |---|---|---|
 | 4 | **M3×6** pan-head screws (M2.5×6 also fits) | Display to the standoffs. They thread into printed 2.5 mm pilot holes. |
-| 4 | **M3×12 countersunk** (flat-head) screws | Back cover. They thread into printed 2.6 mm pilot holes and bite 9.5 mm. |
+| 4 | **M3×12 pan-head** (or cheese/cap-head) screws, head up to Ø6 mm | Back cover. The heads sit in 1 mm recesses. The screws thread into printed 2.6 mm pilot holes and bite 11 mm. |
 | ~9 | Dupont female-female jumper wires, 10–15 cm | Display to ESP32. Only the display pins you use are needed. The touch pins are not. |
 | 4 | small adhesive rubber feet (optional) | Underside of the foot |
 
@@ -123,7 +123,9 @@ These values are not on any drawing. Measure them and change the parameter at th
 | `boss_top` | −25 mm | Where the pillars end. They are 14.6 mm long, from the back cover towards the screen. |
 | `boss_y` | 11.5 mm | Pillar distance from the top and bottom walls |
 | `fit` | 0.3 mm | Clearance around boards |
-| `wall`, `face`, `floor` | 2.0, 2.0, 2.5 mm | Wall, front face and back plate thicknesses |
+| `wall`, `face`, `floor` | 2.0, 2.0, 2.0 mm | Wall, front face and back plate thicknesses |
+| `cbore_d`, `cbore_h` | 6.5, 1.0 mm | Recess for the cover screw heads: diameter and depth |
+| `cbore_skin` | 0.2 mm | Sacrificial skin over each cover screw hole. 0 = open hole (print with supports). |
 | `glass_gap` | 0.3 mm | Gap between the glass and the inside of the front face |
 | `win_margin` | 0.6 mm | Extra window size around the active area |
 | `vents` | 5 | Vent slots in the back cover. Set to 0 for none. |
